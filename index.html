@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Projects list: program indicator options</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  /* Colour tokens copied from saasfactory/src/styles/tokens.css */
+  :root {
+    --primary-rgb: 31, 79, 216;
+    --bg: #ffffff; --bg-alt: #f6f5f1; --bg-app: #faf9f6;
+    --border: #e4e2dc; --border-strong: #d2cfc6;
+    --text: #16181d; --text-muted: #5e6470; --text-faint: #8d929b;
+    --primary-text: #1a41b4; --primary-400: #6a8de6;
+    --btn-primary-bg: #1f4fd8; --btn-primary-bg-hover: #1a41b4;
+    --rose-600: #c2362f;
+    --shadow-sm: 0 1px 2px 0 rgb(22 24 29 / 0.05);
+    --shadow-md: 0 4px 6px -1px rgb(22 24 29 / 0.07), 0 2px 4px -2px rgb(22 24 29 / 0.05);
+    --shadow-lg: 0 10px 24px -6px rgb(22 24 29 / 0.12), 0 4px 6px -2px rgb(22 24 29 / 0.05);
+    /* Per-program hues (option G): cobalt, emerald, amber */
+    --hue-cobalt: 31, 79, 216; --hue-emerald: 30, 127, 79; --hue-amber: 184, 110, 0;
+  }
+  [data-theme="dark"] {
+    --primary-rgb: 126, 162, 255;
+    --bg: #1a1d22; --bg-alt: #202329; --bg-app: #121417;
+    --border: #2a2e35; --border-strong: #383c44;
+    --text: #ecedef; --text-muted: #a2a7b0; --text-faint: #6e737c;
+    --primary-text: #9db4ff; --primary-400: #8fadf5;
+    --btn-primary-bg: #2f5be0; --btn-primary-bg-hover: #3d6bea;
+    --rose-600: #ec7a73;
+    --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.30);
+    --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.38), 0 2px 4px -2px rgb(0 0 0 / 0.26);
+    --shadow-lg: 0 10px 24px -6px rgb(0 0 0 / 0.5), 0 4px 6px -2px rgb(0 0 0 / 0.3);
+    --hue-cobalt: 126, 162, 255; --hue-emerald: 111, 207, 151; --hue-amber: 232, 163, 60;
+  }
+  body { background: var(--bg-app); color: var(--text); font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif; }
+  .muted { color: var(--text-muted); } .faint { color: var(--text-faint); }
+  .ptext { color: var(--primary-text); }
+
+  /* Project card (same as the app) */
+  .card { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; box-shadow: var(--shadow-sm);
+          transition: transform .15s ease, box-shadow .15s ease, border-color .15s ease; position: relative; }
+  .card:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); border-color: var(--border-strong); }
+  .card.current { border-color: rgb(var(--primary-rgb)); box-shadow: 0 0 0 1px rgb(var(--primary-rgb)); }
+  .card-foot { border-top: 1px solid var(--border); }
+  .card.hued { border-top: 3px solid rgb(var(--hue)); }
+  .pill-primary { background: rgba(var(--primary-rgb), 0.14); color: var(--primary-text); }
+  .pill-hue { background: rgba(var(--hue), 0.14); color: rgb(var(--hue)); }
+  .ic { color: var(--text-muted); } .ic-del { color: var(--rose-600); }
+  .folder { color: var(--primary-400); }
+  .link { color: var(--text); font-weight: 600; } .link:hover { color: var(--primary-text); }
+  .btn { background: var(--bg); border: 1px solid var(--border-strong); color: var(--text); border-radius: 8px; }
+  .btn-primary { background: var(--btn-primary-bg); color: #fff; border-radius: 8px; font-weight: 600; box-shadow: var(--shadow-sm); }
+  .btn-primary:hover { background: var(--btn-primary-bg-hover); }
+  .divider { border-top: 1px solid var(--border); }
+  .prog-icon { color: var(--primary-text); }
+  .tile { background: linear-gradient(140deg, rgba(var(--primary-rgb), .28), rgba(var(--primary-rgb), .08));
+          border: 1px solid rgba(var(--primary-rgb), .30); color: var(--primary-text); }
+
+  /* Tabs */
+  .tabs { background: color-mix(in srgb, var(--bg-app) 85%, transparent); backdrop-filter: blur(8px); border-bottom: 1px solid var(--border); }
+  .tab { color: var(--text-muted); border-radius: 999px; }
+  .tab:hover { color: var(--text); background: var(--bg-alt); }
+  .tab.on { background: rgba(var(--primary-rgb), .14); color: var(--primary-text); font-weight: 600; }
+  .opt { display: none; animation: fade .25s ease; } .opt.on { display: block; }
+  @keyframes fade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+  /* A: container */
+  .a-box { border: 1px solid rgba(var(--primary-rgb), 0.35); background: rgba(var(--primary-rgb), 0.03); border-radius: 10px; overflow: hidden; }
+  .a-head { background: rgba(var(--primary-rgb), 0.08); border-bottom: 1px solid rgba(var(--primary-rgb), 0.25); }
+  /* B: rail */
+  .b-rail { border-left: 3px solid rgb(var(--primary-rgb)); }
+  /* C: folder tab */
+  .c-tab { background: rgba(var(--primary-rgb), .10); border: 1px solid rgba(var(--primary-rgb), .35); border-bottom: none;
+           border-radius: 10px 10px 0 0; margin-bottom: -1px; position: relative; z-index: 1; }
+  .c-panel { background: linear-gradient(180deg, rgba(var(--primary-rgb), .10), rgba(var(--primary-rgb), .02) 140px);
+             border: 1px solid rgba(var(--primary-rgb), .35); border-radius: 0 12px 12px 12px; }
+  /* D: spotlight band */
+  .d-band { border-radius: 16px; border: 1px solid rgba(var(--primary-rgb), .25); position: relative; overflow: hidden;
+            background-image: radial-gradient(rgba(var(--primary-rgb), .16) 1px, transparent 1px),
+                              linear-gradient(135deg, rgba(var(--primary-rgb), .14), rgba(var(--primary-rgb), .02) 55%);
+            background-size: 18px 18px, auto; }
+  .d-band::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+                   background: radial-gradient(600px 200px at 100% 0%, rgba(var(--primary-rgb), .18), transparent 70%); }
+  .d-band > * { position: relative; z-index: 1; }
+  .eyebrow { letter-spacing: .12em; font-size: 10.5px; font-weight: 700; text-transform: uppercase; color: var(--primary-text); }
+  .stat { background: var(--bg); border: 1px solid var(--border); border-radius: 999px; }
+  /* E: summary panel */
+  .e-panel { background: linear-gradient(165deg, rgba(var(--primary-rgb), .16), rgba(var(--primary-rgb), .03) 70%), var(--bg);
+             border: 1px solid rgba(var(--primary-rgb), .30); border-radius: 12px; box-shadow: var(--shadow-sm); }
+  .e-wrap { border: 1px solid var(--border); border-radius: 14px; background: var(--bg-alt); }
+  .seg { height: 6px; border-radius: 999px; }
+  /* F: stacked deck */
+  .f-deck { position: relative; }
+  .f-layer { position: absolute; height: 100%; border-radius: 12px; background: var(--bg-alt); border: 1px solid var(--border); transition: all .2s ease; }
+  .f-layer.l1 { left: 10px; right: 10px; top: 7px; }
+  .f-layer.l2 { left: 22px; right: 22px; top: 14px; opacity: .7; }
+  .f-deck.open .f-layer { opacity: 0; top: 0; }
+  .f-head { position: relative; z-index: 1; background: var(--bg); border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--shadow-md);
+            transition: border-color .15s ease, border-radius .2s ease; cursor: pointer; width: 100%; text-align: left; }
+  .f-head:hover { border-color: rgba(var(--primary-rgb), .5); }
+  .f-deck.open .f-head { border-color: rgba(var(--primary-rgb), .45); border-radius: 12px 12px 0 0; box-shadow: none;
+                         background: linear-gradient(90deg, rgba(var(--primary-rgb), .10), transparent 70%), var(--bg); }
+  .f-body { display: none; border: 1px solid rgba(var(--primary-rgb), .45); border-top: none; border-radius: 0 0 12px 12px; background: rgba(var(--primary-rgb), .03); }
+  .f-deck.open .f-body { display: block; animation: fade .25s ease; }
+  .f-chev { transition: transform .2s ease; } .f-deck.open .f-chev { transform: rotate(180deg); }
+  .mini { background: var(--bg-alt); border: 1px solid var(--border); border-radius: 6px; }
+  /* G: colour identity */
+  .g-dot { width: 10px; height: 10px; border-radius: 999px; background: rgb(var(--hue)); box-shadow: 0 0 0 4px rgba(var(--hue), .18); }
+  .g-legend { background: var(--bg); border: 1px solid var(--border); border-radius: 999px; }
+  .g-line { height: 1px; background: linear-gradient(90deg, rgba(var(--hue), .5), transparent); }
+</style>
+</head>
+<body>
+
+<div class="tabs sticky top-0 z-20">
+  <div class="px-6 md:px-8 py-3 flex items-center gap-1.5 flex-wrap">
+    <span class="font-semibold text-sm mr-3">Program indicator</span>
+    <div id="tabbar" class="flex gap-1 flex-wrap text-sm"></div>
+    <button id="theme" class="btn ml-auto text-sm px-3 py-1.5">Switch to light</button>
+  </div>
+</div>
+
+<main class="p-6 md:p-8">
+  <div class="mb-6">
+    <h1 class="text-xl font-bold">Projects <span class="muted font-normal">in Dev Org</span></h1>
+    <p id="desc" class="muted text-sm mt-1"></p>
+  </div>
+  <div id="opts"></div>
+</main>
+
+<template id="card">
+  <div class="card p-4 flex flex-col gap-2 min-h-[150px]">
+    <div class="flex items-center gap-2">
+      <svg class="folder w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+      <span class="font-semibold text-sm flex-1 truncate" data-name></span>
+      <span class="flex items-center gap-2.5">
+        <svg class="ic w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>
+        <svg class="ic w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="7" r="4"/><path d="M3 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2"/><path d="M16 3.1a4 4 0 0 1 0 7.8"/><path d="M21 21v-2a4 4 0 0 0-3-3.9"/></svg>
+        <svg class="ic w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>
+        <svg class="ic-del w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+      </span>
+      <span data-current class="hidden pill-primary text-[11px] font-semibold px-2 py-0.5 rounded-full">current</span>
+    </div>
+    <span data-chip class="hidden self-start pill-hue text-[11px] font-semibold px-2 py-0.5 rounded-full"></span>
+    <p class="text-[13px] muted line-clamp-3 flex-1" data-brief></p>
+    <div class="card-foot pt-2 text-xs faint flex items-center">
+      <span data-meta class="flex-1"></span>
+      <span class="folder">→</span>
+    </div>
+  </div>
+</template>
+
+<script>
+/* ---------- data (from the screenshot) ---------- */
+const STAGES = ["brief", "synthesis", "specs", "ratified", "exported"];
+const P = (name, modules, reqs, stage, brief, current) => ({ name, modules, reqs, stage, brief, current });
+const programs = [
+  { name: "dummy", kind: "Process-led", hue: "--hue-cobalt", projects: [
+    P("roomBook", 1, 13, "ratified", "RoomBook is a small web app for one office to book its meeting rooms. Employees sign in, see which rooms are free, and b...", true) ] },
+  { name: "P2P Pilot", kind: "Process-led", hue: "--hue-emerald", projects: [
+    P("Imports_P2P", 1, 505, "ratified", "Jaquar MIS 2.0 pilot, Procure to Pay: Imports module covering Import Shipment, Bill of Entry, License Register, EPCG and..."),
+    P("Purchase Order — P2P Pilot", 1, 285, "exported", "Jaquar MIS 2.0 pilot, Procure to Pay: the Purchase Order module (manage purchase orders of every type: domestic direct a...") ] },
+];
+const loose = [
+  P("anotherAnotherTest", 0, 9, "synthesis"),
+  P("anotherRoomBook", 0, 12, "synthesis", "RoomBook is a small web app for one office to book its meeting rooms. Employees sign in, see which rooms are free, and b..."),
+  P("Figma Mapping", 1, 135, "exported"),
+  P("Topaz Fabric demo project", 0, 0, "brief", "This is a erp for small ecommerce company"),
+  P("Internationlization 3", 1, 61, "ratified"),
+  P("Internationalization 2", 1, 70, "specs"),
+  P("Internationalization", 0, 0, "brief"),
+  P("random", 0, 0, "brief"),
+  P("test", 0, 0, "brief"),
+];
+
+/* ---------- helpers ---------- */
+const html = (s) => { const t = document.createElement("div"); t.innerHTML = s.trim(); return t.firstElementChild; };
+const grid = (cls = "", cols = "md:grid-cols-2 xl:grid-cols-3") => html(`<div class="grid gap-4 grid-cols-1 ${cols} ${cls}"></div>`);
+const count = (n) => `${n} project${n === 1 ? "" : "s"}`;
+const sum = (pr, k) => pr.projects.reduce((s, p) => s + p[k], 0);
+const fmt = (n) => n.toLocaleString();
+const stackIcon = (cls = "w-4 h-4") => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m12 2 9 5-9 5-9-5z"/><path d="m3 12 9 5 9-5"/><path d="m3 17 9 5 9-5"/></svg>`;
+const chevron = `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>`;
+
+function card(p, { hue, chip } = {}) {
+  const el = document.getElementById("card").content.firstElementChild.cloneNode(true);
+  el.querySelector("[data-name]").textContent = p.name;
+  const b = el.querySelector("[data-brief]");
+  b.textContent = p.brief || "no brief yet";
+  if (!p.brief) b.classList.replace("muted", "faint");
+  el.querySelector("[data-meta]").textContent = `${p.modules} modules · ${p.reqs} reqs · stage: ${p.stage}`;
+  if (p.current) { el.classList.add("current"); el.querySelector("[data-current]").classList.remove("hidden"); }
+  if (hue) { el.style.setProperty("--hue", `var(${hue})`); el.classList.add("hued"); }
+  if (chip) { const c = el.querySelector("[data-chip]"); c.textContent = chip; c.classList.remove("hidden"); }
+  return el;
+}
+function fill(g, list, opts) { list.forEach(p => g.appendChild(card(p, opts))); return g; }
+function looseGroup(target, cls = "") {
+  const wrap = html(`<div class="${cls}"><div class="flex items-baseline gap-2 mb-3"><span class="font-semibold">Not in a program</span><span class="text-xs faint">${count(loose.length)}</span></div></div>`);
+  wrap.appendChild(fill(grid(), loose)); target.appendChild(wrap);
+}
+/* One segment per project, deeper colour the further along it is. */
+function stageBar(pr, cls = "") {
+  const segs = pr.projects.map(p => {
+    const i = STAGES.indexOf(p.stage);
+    return `<div class="seg flex-1" title="${p.name}: ${p.stage}" style="background: rgba(var(--primary-rgb), ${0.18 + 0.82 * i / 4})"></div>`;
+  }).join("");
+  return `<div class="flex gap-1 ${cls}">${segs}</div>`;
+}
+function stageSummary(pr) {
+  const c = {}; pr.projects.forEach(p => c[p.stage] = (c[p.stage] || 0) + 1);
+  return STAGES.filter(s => c[s]).map(s => `${c[s]} ${s}`).join(" · ");
+}
+
+/* ---------- options ---------- */
+const OPTIONS = [
+  { key: "A", label: "Container", desc: "Each program is a panel with a tinted header; its projects sit inside.", render(el) {
+      programs.forEach(pr => {
+        const box = html(`<div class="a-box"><div class="a-head px-4 py-3 flex items-center gap-2.5">
+          <span class="prog-icon">${stackIcon()}</span><span class="font-semibold">${pr.name}</span>
+          <span class="pill-primary text-[11px] font-semibold px-2 py-0.5 rounded-full">Program</span>
+          <span class="text-xs faint">${pr.kind} · ${count(pr.projects.length)}</span>
+          <a href="#" class="link ml-auto text-sm">Open program →</a></div></div>`);
+        box.appendChild(fill(grid("p-4"), pr.projects)); el.appendChild(box);
+      });
+      looseGroup(el, "pt-2");
+    }, gap: "space-y-6" },
+
+  { key: "B", label: "Accent rail", desc: "A cobalt line runs down the left of the program header and its projects.", render(el) {
+      programs.forEach(pr => {
+        const wrap = html(`<div class="b-rail pl-4"><div class="flex items-center gap-2.5 mb-3">
+          <span class="prog-icon">${stackIcon()}</span><span class="font-semibold">${pr.name}</span>
+          <span class="pill-primary text-[11px] font-semibold px-2 py-0.5 rounded-full">Program</span>
+          <span class="text-xs faint">${pr.kind} · ${count(pr.projects.length)}</span>
+          <a href="#" class="link ml-auto text-sm">Open program →</a></div></div>`);
+        wrap.appendChild(fill(grid(), pr.projects)); el.appendChild(wrap);
+      });
+      looseGroup(el, "pl-[19px]");
+    }, gap: "space-y-8" },
+
+  { key: "C", label: "Folder tab", desc: "A program looks like a folder: a tab with its name sits on top of the panel holding its projects.", render(el) {
+      programs.forEach(pr => {
+        const wrap = html(`<div>
+          <div class="flex items-end">
+            <div class="c-tab px-4 pt-2.5 pb-2 flex items-center gap-2">
+              <span class="prog-icon">${stackIcon()}</span>
+              <span class="font-semibold text-sm">${pr.name}</span>
+              <span class="text-xs faint ml-1">${count(pr.projects.length)}</span>
+            </div>
+            <a href="#" class="link ml-auto text-sm pb-2">Open program →</a>
+          </div>
+          <div class="c-panel p-4">
+            <div class="text-xs faint mb-3 flex items-center gap-2"><span class="pill-primary text-[11px] font-semibold px-2 py-0.5 rounded-full">Program</span>${pr.kind} · ${stageSummary(pr)}</div>
+          </div></div>`);
+        wrap.querySelector(".c-panel").appendChild(fill(grid(), pr.projects)); el.appendChild(wrap);
+      });
+      looseGroup(el, "pt-2");
+    }, gap: "space-y-7" },
+
+  { key: "D", label: "Spotlight band", desc: "Each program gets a band with a soft dotted glow, a clear title, its numbers and a button; cards float on top.", render(el) {
+      programs.forEach(pr => {
+        const band = html(`<div class="d-band p-5 md:p-6">
+          <div class="flex items-start gap-4 mb-5 flex-wrap">
+            <div class="tile w-11 h-11 rounded-xl grid place-items-center shrink-0">${stackIcon("w-5 h-5")}</div>
+            <div class="flex-1 min-w-[200px]">
+              <div class="eyebrow">Program · ${pr.kind}</div>
+              <div class="text-lg font-bold leading-tight mt-0.5">${pr.name}</div>
+              <div class="flex gap-2 mt-2.5 flex-wrap text-xs">
+                <span class="stat px-2.5 py-1 muted">${count(pr.projects.length)}</span>
+                <span class="stat px-2.5 py-1 muted">${fmt(sum(pr, "reqs"))} reqs</span>
+                <span class="stat px-2.5 py-1 muted">${stageSummary(pr)}</span>
+              </div>
+            </div>
+            <a href="#" class="btn-primary text-sm px-3.5 py-2 self-center">Open program →</a>
+          </div></div>`);
+        band.appendChild(fill(grid(), pr.projects)); el.appendChild(band);
+      });
+      looseGroup(el, "pt-3");
+    }, gap: "space-y-6" },
+
+  { key: "E", label: "Summary panel", desc: "A program summary sits on the left with its progress; its projects fill the right.", render(el) {
+      programs.forEach(pr => {
+        const wrap = html(`<div class="e-wrap p-3 grid gap-3 lg:grid-cols-[270px_minmax(0,1fr)]">
+          <div class="e-panel p-5 flex flex-col">
+            <div class="tile w-10 h-10 rounded-lg grid place-items-center mb-3">${stackIcon("w-5 h-5")}</div>
+            <div class="eyebrow">Program</div>
+            <div class="text-lg font-bold leading-tight mt-0.5">${pr.name}</div>
+            <div class="text-xs faint mt-1">${pr.kind}</div>
+            <div class="grid grid-cols-2 gap-2 mt-4">
+              <div class="mini px-3 py-2"><div class="text-lg font-bold">${pr.projects.length}</div><div class="text-[11px] faint">projects</div></div>
+              <div class="mini px-3 py-2"><div class="text-lg font-bold">${fmt(sum(pr, "reqs"))}</div><div class="text-[11px] faint">requirements</div></div>
+            </div>
+            <div class="mt-4"><div class="text-[11px] faint mb-1.5">Progress</div>${stageBar(pr)}<div class="text-[11px] muted mt-1.5">${stageSummary(pr)}</div></div>
+            <a href="#" class="btn-primary text-sm px-3 py-2 mt-5 text-center">Open program →</a>
+          </div>
+          <div class="g"></div></div>`);
+        wrap.querySelector(".g").replaceWith(fill(grid("content-start", "md:grid-cols-2"), pr.projects));
+        el.appendChild(wrap);
+      });
+      looseGroup(el, "pt-3");
+    }, gap: "space-y-6" },
+
+  { key: "F", label: "Stacked deck", desc: "A program is a stack of cards. Click it to fan out its projects; the one you have open starts expanded.", render(el) {
+      programs.forEach(pr => {
+        const open = pr.projects.some(p => p.current);
+        const chips = pr.projects.slice(0, 3).map(p => `<span class="mini px-2 py-0.5 text-[11px] muted truncate max-w-[180px]">${p.name}</span>`).join("");
+        const deck = html(`<div class="f-deck ${open ? "open" : ""} pb-3.5">
+          <div class="f-layer l2"></div><div class="f-layer l1"></div>
+          <button class="f-head p-4 flex items-center gap-4">
+            <div class="tile w-11 h-11 rounded-xl grid place-items-center shrink-0">${stackIcon("w-5 h-5")}</div>
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-2"><span class="font-semibold">${pr.name}</span>
+                <span class="pill-primary text-[11px] font-semibold px-2 py-0.5 rounded-full">Program</span></div>
+              <div class="text-xs faint mt-0.5">${pr.kind} · ${count(pr.projects.length)} · ${fmt(sum(pr, "reqs"))} reqs</div>
+              <div class="flex gap-1.5 mt-2 flex-wrap">${chips}</div>
+            </div>
+            <div class="hidden md:block w-40">${stageBar(pr)}<div class="text-[11px] faint mt-1.5 text-right">${stageSummary(pr)}</div></div>
+            <a href="#" class="link text-sm ml-2 whitespace-nowrap" onclick="event.stopPropagation()">Open program →</a>
+            <span class="f-chev muted">${chevron}</span>
+          </button>
+          <div class="f-body p-4"></div></div>`);
+        deck.querySelector(".f-body").appendChild(fill(grid(), pr.projects));
+        deck.querySelector(".f-head").onclick = () => deck.classList.toggle("open");
+        el.appendChild(deck);
+      });
+      looseGroup(el, "pt-3");
+    }, gap: "space-y-5" },
+
+  { key: "G", label: "Colour identity", desc: "Each program gets its own accent colour. Its cards carry a coloured top edge and chip, so they read as a set anywhere.", render(el) {
+      const legend = html(`<div class="g-legend inline-flex items-center gap-4 px-4 py-2 text-xs">
+        <span class="faint font-semibold uppercase tracking-wider text-[10.5px]">Programs</span></div>`);
+      programs.forEach(pr => legend.appendChild(html(`<span class="flex items-center gap-2" style="--hue: var(${pr.hue})"><span class="g-dot" style="box-shadow:none;width:8px;height:8px"></span><span class="font-semibold">${pr.name}</span><span class="faint">${pr.projects.length}</span></span>`)));
+      el.appendChild(legend);
+      programs.forEach(pr => {
+        const wrap = html(`<div style="--hue: var(${pr.hue})">
+          <div class="flex items-center gap-3 mb-3">
+            <span class="g-dot"></span>
+            <span class="font-semibold">${pr.name}</span>
+            <span class="pill-hue text-[11px] font-semibold px-2 py-0.5 rounded-full">Program</span>
+            <span class="text-xs faint">${pr.kind} · ${count(pr.projects.length)}</span>
+            <div class="g-line flex-1 mx-2"></div>
+            <a href="#" class="link text-sm" style="color: rgb(var(--hue))">Open program →</a>
+          </div></div>`);
+        wrap.appendChild(fill(grid(), pr.projects, { hue: pr.hue, chip: pr.name })); el.appendChild(wrap);
+      });
+      looseGroup(el, "pt-2");
+    }, gap: "space-y-7" },
+];
+
+/* ---------- tabs ---------- */
+const opts = document.getElementById("opts"), bar = document.getElementById("tabbar"), desc = document.getElementById("desc");
+OPTIONS.forEach((o, i) => {
+  const sec = html(`<section class="opt ${o.gap}" id="opt-${o.key}"></section>`);
+  o.render(sec); opts.appendChild(sec);
+  const t = html(`<button class="tab px-3 py-1.5"><span class="faint mr-1">${o.key}</span>${o.label}</button>`);
+  t.onclick = () => show(i); bar.appendChild(t);
+});
+function show(i) {
+  [...opts.children].forEach((s, j) => s.classList.toggle("on", i === j));
+  [...bar.children].forEach((t, j) => t.classList.toggle("on", i === j));
+  desc.textContent = `Option ${OPTIONS[i].key}: ${OPTIONS[i].desc}`;
+  history.replaceState(null, "", "#" + OPTIONS[i].key);
+}
+const start = OPTIONS.findIndex(o => "#" + o.key === location.hash);
+show(start >= 0 ? start : 2);
+document.addEventListener("keydown", (e) => {
+  const cur = [...bar.children].findIndex(t => t.classList.contains("on"));
+  if (e.key === "ArrowRight") show((cur + 1) % OPTIONS.length);
+  if (e.key === "ArrowLeft") show((cur - 1 + OPTIONS.length) % OPTIONS.length);
+});
+
+/* ---------- theme ---------- */
+const btn = document.getElementById("theme");
+btn.onclick = () => {
+  const dark = document.documentElement.dataset.theme === "dark";
+  document.documentElement.dataset.theme = dark ? "light" : "dark";
+  btn.textContent = dark ? "Switch to dark" : "Switch to light";
+};
+</script>
+</body>
+</html>
